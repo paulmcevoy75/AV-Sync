@@ -49,6 +49,16 @@ func findFFmpeg() error {
 		}
 	}
 	p, err := exec.LookPath("ffmpeg")
+	if err != nil && runtime.GOOS == "darwin" {
+		// Apps opened from Finder don't get the Terminal's PATH, so look where Homebrew installs.
+		for _, dir := range []string{"/opt/homebrew/bin/", "/usr/local/bin/"} {
+			if _, e := os.Stat(dir + name); e == nil {
+				ffmpegPath = dir + name
+				return nil
+			}
+		}
+		return errors.New("FFmpeg is missing. Install it from https://brew.sh by typing \"brew install ffmpeg\" in Terminal, then close AV Sync and open it again.")
+	}
 	if err != nil {
 		return errors.New("FFmpeg is missing. Keep ffmpeg in the same folder as AV Sync.")
 	}

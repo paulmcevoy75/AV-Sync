@@ -72,6 +72,9 @@ type app struct {
 func main() {
 	noBrowser := flag.Bool("no-browser", false, "don't open the web browser")
 	flag.Parse()
+	if handOff() {
+		return
+	}
 
 	var ln net.Listener
 	var port int

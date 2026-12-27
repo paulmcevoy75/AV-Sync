@@ -13,7 +13,8 @@ Build it with [Go](https://go.dev) 1.24 or later:
 
     cd computer
     go build -ldflags "-H windowsgui" -o AVSync-Computer.exe .    (Windows)
-    go build -o avsync-computer .                                 (Mac or Linux, not tested yet)
+    go run ./macpackage AVSync-Mac.zip                            (Mac app for Apple and Intel chips; not tested on a Mac yet)
+    go build -o avsync-computer .                                 (Linux, not tested yet)
 
 It needs [FFmpeg](https://ffmpeg.org), either in the same folder or installed on the computer. Run the tests with `go test ./...`.
 
