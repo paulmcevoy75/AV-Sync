@@ -40,14 +40,11 @@ It needs [FFmpeg](https://ffmpeg.org), either in the same folder or installed on
 
 Only the computer itself can open the screen until you click **Switch on phone access**. Phones then need the code shown on the computer. The connection is ordinary HTTP, so use it only on a network you trust.
 
-## Build the Android app in Android Studio
+## Build the Android app
 
-1. Open Android Studio and choose **File → Open**.
-2. Select this `AV-Sync` folder (the folder containing `settings.gradle.kts`).
-3. Allow Gradle sync to complete. Use JDK 17 when prompted. This project uses Android Gradle Plugin 9.3.0 with built-in Kotlin support and supports Gradle 9.5 and later. Install Android SDK Platform 35 when prompted.
-4. Run the `app` configuration on an Android device or emulator.
+With JDK 17, the Android SDK (platform 35) and Gradle 9.5 or later installed:
 
-The first Gradle sync needs internet access to download Android Gradle Plugin, Kotlin, AndroidX, and FFmpegKit dependencies. This folder does not include a Gradle wrapper; Android Studio can open the project and select its Gradle distribution.
+    gradle :app:assembleDebug
 
 ## Signing
 
