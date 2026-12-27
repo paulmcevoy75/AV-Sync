@@ -24,6 +24,7 @@ fieldset{border:0;padding:0;margin:.75rem 0;display:flex;flex-wrap:wrap;gap:.4re
 input[type=text]{font:inherit;width:100%;padding:.5rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 input[type=range]{width:100%;accent-color:var(--main)}
 .bad{color:var(--bad);white-space:pre-wrap;overflow-wrap:anywhere}.warn{color:var(--warn)}p{margin:.4rem 0}
+#tip{position:fixed;right:1rem;bottom:1rem;width:min(21rem,calc(100vw - 2rem));border:1px solid var(--line);box-shadow:0 4px 18px #0005}#tip fieldset{margin:.4rem 0}#tip button,#tip .btn{padding:.35rem .8rem;margin:.15rem 0}main.room{padding-bottom:16rem}
 #qr{width:200px;height:200px;image-rendering:pixelated;background:#fff;border-radius:8px}code{font-size:1.15rem;user-select:all}
 </style></head><body><main>
 <header><h1 id="h">AV Sync</h1><button id="quit" hidden>Close AV Sync</button></header>
@@ -52,9 +53,14 @@ input[type=range]{width:100%;accent-color:var(--main)}
  <div id="pon" hidden><p>Point the phone's camera at this:</p><img id="qr" alt="QR code for the address below"><p>or open <code id="addr"></code> and type the code <code id="code"></code></p>
  <p class="soft">If the phone can't connect, allow AV Sync through Windows Firewall for private networks.</p></div>
  <button id="ptoggle"></button></section>
-</main><script>
+<footer><a class="soft" href="https://paypal.me/paulmcevoyguitars" target="_blank" rel="noopener noreferrer">Support AV Sync</a></footer>
+</main>
+<section id="tip" hidden aria-label="Leave a tip"><p>AV Sync is free, and made by one guitar maker. If it's helping your videos, you can leave a tip.</p>
+<fieldset id="amounts"><label><input type="radio" name="t" value="5"> $5</label><label><input type="radio" name="t" value="10"> $10</label><label><input type="radio" name="t" value="20"> $20</label></fieldset>
+<a class="btn" id="tipgo" href="https://paypal.me/paulmcevoyguitars" target="_blank" rel="noopener noreferrer">Leave a tip</a> <button id="tiplater">Maybe later</button> <button id="tipstop">Don't ask again</button></section>
+<script>
 const $=id=>document.getElementById(id),post=(u,b)=>fetch(u,{method:'POST',headers:{'X-AVSync':'1'},body:b===undefined?undefined:JSON.stringify(b)});
-let S={},sending={},msg='',gainTimer=0,shown='',saving=null,lastVideo=0,phoneCode='',gone=false;
+let S={},sending={},msg='',gainTimer=0,shown='',saving=null,lastVideo=0,hadResult=false,phoneCode='',gone=false;
 const mb=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.max(1,Math.round(n/1e6))+' MB';
 const db=g=>(g>0?'+':'')+g.toFixed(1)+' dB';
 async function act(u,b){msg='';try{const r=await post(u,b);if(!r.ok)msg=await r.text()}catch(e){msg="Can't reach AV Sync. Is it still running on the computer?"}await polling;await poll();return !msg}
@@ -74,7 +80,7 @@ function send(k,file){
 }
 $('sync').onclick=()=>act('/api/sync');$('cancel').onclick=()=>act('/api/cancel');
 $('ptoggle').onclick=()=>act('/api/phone',{On:!S.phone});
-$('quit').onclick=async()=>{if(S.preview&&!confirm('Close AV Sync? Anything you haven\'t saved will be lost.'))return;gone=true;await post('/api/quit').catch(()=>{});document.querySelector('main').innerHTML='<h1>AV Sync is closed</h1><p>You can close this tab.</p>'};
+$('quit').onclick=async()=>{if(S.preview&&!confirm('Close AV Sync? Anything you haven\'t saved will be lost.'))return;gone=true;await post('/api/quit').catch(()=>{});$('tip').hidden=true;document.querySelector('main').innerHTML='<h1>AV Sync is closed</h1><p>You can close this tab.</p>'};
 const limiter=g=>g>0&&(S.result.truePeak===null||S.result.truePeak+g+1>0.001);
 function modeGain(m){return m==='pristine'?S.result.pristine:m==='match'?S.result.match:0}
 function drawGain(g){
@@ -89,6 +95,16 @@ $('modes').onchange=e=>setGain(modeGain(e.target.value),0);
 const P=$('player');
 function load(src){const t=P.currentTime||0,playing=!P.paused&&!P.ended;$('noplay').hidden=true;P.src=src;P.onloadedmetadata=()=>{P.currentTime=Math.min(t,P.duration||t);if(playing)P.play().catch(()=>{});$('noplay').hidden=P.videoWidth>0};P.onerror=()=>{if(P.getAttribute('src'))$('noplay').hidden=false}}
 $('orig').onchange=draw;
+// Tip card: after a save, once AV Sync has been used on 5 different days. Remembered in this browser only.
+const tip=()=>{try{return JSON.parse(localStorage.tip||'{}')}catch(e){return {stop:true}}},setTip=o=>{try{localStorage.tip=JSON.stringify({...tip(),...o})}catch(e){}};
+let wantTip=false;
+function used(){const d=new Date().toDateString(),t=tip();if(t.last!==d)setTip({last:d,days:(t.days||0)+1})}
+function askTip(){const t=tip();if(S.local&&!t.stop&&(t.days||0)>=5&&Date.now()>=(t.after||0)){wantTip=true;setTip({after:Date.now()+60*864e5})}drawTip()}
+function drawTip(){$('tip').hidden=!wantTip||!P.paused;document.querySelector('main').classList.toggle('room',!$('tip').hidden)}
+function endTip(stop){wantTip=false;setTip(stop?{stop:true}:{after:Date.now()+60*864e5});drawTip()}
+P.addEventListener('play',drawTip);P.addEventListener('pause',drawTip);
+$('amounts').onchange=e=>{$('tipgo').href='https://paypal.me/paulmcevoyguitars/'+e.target.value+'USD'};
+$('tipgo').onclick=()=>setTimeout(()=>endTip(true));$('tiplater').onclick=()=>endTip(false);$('tipstop').onclick=()=>endTip(true);
 const sizes={original:0,'1080p':8e6,'720p':4e6,'540p':2e6};
 for(const s in sizes){const l=document.createElement('label'),i=document.createElement('input');i.type='radio';i.name='s';i.value=s;i.checked=s==='1080p';const t=document.createElement('span');t.id='s'+s;l.append(i,' ',t);$('sizes').append(l)}
 try{$('artist').value=localStorage.artist||''}catch(e){}
@@ -103,16 +119,17 @@ function draw(){
  const e=msg||S.error;$('err').hidden=!e;$('errt').textContent=e||'';
  $('out').hidden=!r;
  if(r){
-  $('offset').textContent=`Offset: ${r.offsetMs} ms. Match strength: ${r.confidence.toFixed(2)}`;$('weak').hidden=r.confidence>=0.5;
+  if(!hadResult)used();$('offset').textContent=`Offset: ${r.offsetMs} ms. Match strength: ${r.confidence.toFixed(2)}`;$('weak').hidden=r.confidence>=0.5;
   const src=$('orig').checked?'/media/video?v='+S.video.id:'/media/preview?v='+S.preview.id;if(src!==shown){shown=src;load(src)}
   $('lmatch').hidden=r.match===null;if(!gainTimer&&S.kind!=='preview'&&document.activeElement!==$('gain')||$('gdb').textContent===''){$('gain').value=S.gain;drawGain(S.gain)}
   for(const s in sizes){const n=sizes[s]&&S.durationMs?Math.min(S.preview.size,(sizes[s]+256e3)*S.durationMs/8000):S.preview.size;$('s'+s).textContent=`${s==='original'?'Original':s} (about ${mb(n)})`}
   if(S.video.id!==lastVideo){lastVideo=S.video.id;$('title').value='';$('tags').value='';$('date').value=S.date||''}
   $('save').disabled=busy||!!gainTimer;
  }else if(shown){shown='';P.removeAttribute('src');P.load()}
+ hadResult=!!r;
  $('gain').disabled=busy&&S.kind!=='preview';for(const i of document.getElementsByName('m'))i.disabled=$('gain').disabled;
  $('ready').hidden=!S.export;
- if(S.export){$('dl').textContent='Download '+S.export.name;$('dl').href='/media/export?v='+S.export.id;if(saving&&S.export.id!==saving.old){saving=null;$('dl').click()}}
+ if(S.export){$('dl').textContent='Download '+S.export.name;$('dl').href='/media/export?v='+S.export.id;if(saving&&S.export.id!==saving.old){saving=null;$('dl').click();used();askTip()}}
  if(saving&&saving.sent&&!busy)saving=null;
  $('pon').hidden=!S.phone;$('ptoggle').textContent=S.phone?'Switch off phone access':'Switch on phone access';
  if(S.phone&&S.phone.code!==phoneCode){phoneCode=S.phone.code;$('qr').src='/api/qr?v='+phoneCode;$('addr').textContent=S.phone.address;$('code').textContent=phoneCode}

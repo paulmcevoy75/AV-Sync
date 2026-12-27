@@ -48,6 +48,16 @@ class SyncViewModel(app: Application) : AndroidViewModel(app) {
     /** Short confirmation shown after saving etc. */
     var notice by mutableStateOf<String?>(null); private set
 
+    // ---- Tip card ----
+    private val tip = TipPrompt(prefs)
+    /** True after a save, once in a while; the screen then shows the small tip card. */
+    var tipDue by mutableStateOf(false); private set
+    /** Whether the preview is playing; the tip card never shows while it is. */
+    var previewPlaying by mutableStateOf(false)
+    fun tipLater() { tipDue = false; tip.later(System.currentTimeMillis()) }
+    fun tipStop() { tipDue = false; tip.stop() }
+    private fun countUse() = tip.countUse(TipPrompt.today(System.currentTimeMillis()))
+
     // ---- Volume ----
     enum class VolumeMode(val label: String) {
         PRISTINE("Pristine"), MATCH("Match video"), AS_RECORDED("As recorded"), CUSTOM("Custom")
@@ -271,6 +281,7 @@ class SyncViewModel(app: Application) : AndroidViewModel(app) {
                 result = r
                 outputFile = out
                 savedGainDb = gainDb
+                countUse()
                 status = "Done"
                 ok = true
             } catch (e: CancellationException) {
@@ -426,6 +437,9 @@ class SyncViewModel(app: Application) : AndroidViewModel(app) {
         }
         // The titled copy has been copied out; don't leave a second full-size copy in the cache.
         withContext(Dispatchers.IO) { file.delete() }
+        countUse()
+        val now = System.currentTimeMillis()
+        if (tip.isDue(now)) { tip.later(now); tipDue = true }
         msgs.joinToString("\n")
     }
 

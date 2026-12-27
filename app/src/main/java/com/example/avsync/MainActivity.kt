@@ -177,10 +177,11 @@ fun SyncScreen(vm: SyncViewModel, openCamera: () -> Unit) {
             onConfirm = { replace -> saveDialogFor = null; proceedSave(dest, replace) })
     }
 
+    val showTip = vm.tipDue && !vm.previewPlaying && !vm.busy && vm.pendingTrash == null
+    Box(Modifier.fillMaxSize().systemBarsPadding()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .systemBarsPadding()
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -269,7 +270,7 @@ fun SyncScreen(vm: SyncViewModel, openCamera: () -> Unit) {
                         )
                         Text("Original audio", style = MaterialTheme.typography.bodyMedium)
                     }
-                    VideoPlayer(if (vm.playPhoneAudio && original != null) original else f)
+                    VideoPlayer(if (vm.playPhoneAudio && original != null) original else f, onPlaying = { vm.previewPlaying = it })
                     Text(
                         if (vm.playPhoneAudio) "Playing the video's original phone audio, for comparison."
                         else "Playing with the synced computer audio.",
@@ -316,6 +317,15 @@ fun SyncScreen(vm: SyncViewModel, openCamera: () -> Unit) {
         }
 
         vm.result?.let { r -> if (vm.outputFile != null) VolumeCard(vm, r) }
+
+        TextButton(onClick = { openTipPage(context) }) { Text("Support AV Sync", style = MaterialTheme.typography.bodySmall) }
+        // Room to scroll everything clear of the tip card.
+        if (showTip) Spacer(Modifier.height(220.dp))
+    }
+    if (showTip) {
+        TipCard(onLater = { vm.tipLater() }, onStop = { vm.tipStop() },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
+    }
     }
 }
 
@@ -648,10 +658,15 @@ private fun formatMb(mb: Double) = if (mb >= 1000) String.format(Locale.US, "%.1
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
-private fun VideoPlayer(file: File) {
+private fun VideoPlayer(file: File, onPlaying: (Boolean) -> Unit) {
     val context = LocalContext.current
     val player = remember { androidx.media3.exoplayer.ExoPlayer.Builder(context).build() }
-    DisposableEffect(Unit) { onDispose { player.release() } }
+    DisposableEffect(Unit) {
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) = onPlaying(isPlaying)
+        })
+        onDispose { player.release(); onPlaying(false) }
+    }
     // Pause when the app goes to the background, so the sound doesn't keep playing.
     val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {

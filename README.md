@@ -59,9 +59,18 @@ Builds are signed with your own Android debug key, so an APK you build can't ins
 
 # Changes
 
+## Computer version 1.1
+
+- The same small tip card, on the computer's own screen only, and a "Support AV Sync" link.
+
 ## Computer version 1.0
 
 - First version, for Windows and Mac, with access from a phone on the same Wi-Fi.
+
+## Android v2.4
+
+- A small tip card can appear in the corner after saving a video, once you've used the app on five different days. "Maybe later" waits two months; "Don't ask again" stops it for good. It never shows while a video is playing.
+- "Support AV Sync" link at the bottom of the screen.
 
 ## Android v2.3
 

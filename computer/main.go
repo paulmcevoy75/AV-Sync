@@ -29,7 +29,7 @@ import (
 	"rsc.io/qr"
 )
 
-const version = "1.0"
+const version = "1.1"
 const firstPort = 8766
 
 //go:embed index.html

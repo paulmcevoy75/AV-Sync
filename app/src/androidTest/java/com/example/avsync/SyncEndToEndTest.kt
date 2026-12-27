@@ -121,6 +121,10 @@ class SyncEndToEndTest {
         runBlocking {
             withContext(Dispatchers.Main) {
                 vm.artist = "Test Artist"; vm.title = "Take $audioExt"; vm.tagsText = "band, rehearsal"
+                // As if used on four earlier days: this save's day is the fifth, so the tip card is due.
+                app.getSharedPreferences("avsync", android.content.Context.MODE_PRIVATE).edit()
+                    .putInt("tip_days", 4).remove("tip_last_day").remove("tip_not_before").remove("tip_stop").commit()
+                assertTrue("Tip card before anything was saved", !vm.tipDue)
                 vm.save(SyncViewModel.Destination.PHOTOS, null, false)
             }
         }
@@ -136,6 +140,8 @@ class SyncEndToEndTest {
         } ?: (null to null)
         Log.i("AVSyncTest", "$audioExt: saved $expectedName in $path; notice=${vm.notice}")
         assertTrue("Video not found in gallery: $expectedName", uri != null)
+        assertTrue("Tip card not offered after a save on the fifth day", vm.tipDue)
+        runBlocking { withContext(Dispatchers.Main) { vm.tipStop() } }
         val leftovers = File(app.cacheDir, "export").listFiles()?.filter { it.isFile } ?: emptyList()
         assertTrue("Export copy should be deleted after saving: $leftovers", leftovers.isEmpty())
         assertEquals("Should be saved beside the original", "DCIM/AVSyncTest/", path)
@@ -240,6 +246,46 @@ class SyncEndToEndTest {
             }
         }
         assertTrue("Old preview file should be deleted", !firstOut.exists())
+    }
+
+    /** Opens the real screen, saves a video on the fifth day of use, and looks for the tip card. */
+    @Test fun tipCardAppearsOnScreen() {
+        val (video, audio) = makeInputs("wav")
+        val gallery = addToGallery(video)
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        // Compose doesn't answer Android's own find-by-text, so walk the screen's contents.
+        fun has(n: android.view.accessibility.AccessibilityNodeInfo?, text: String): Boolean = n != null &&
+            (n.text?.contains(text) == true || (0 until n.childCount).any { has(n.getChild(it), text) })
+        fun onScreen(text: String): Boolean {
+            repeat(40) {
+                if (has(ui.rootInActiveWindow, text)) return true
+                Thread.sleep(250)
+            }
+            return false
+        }
+        androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            lateinit var vm: SyncViewModel
+            scenario.onActivity {
+                vm = androidx.lifecycle.ViewModelProvider(it)[SyncViewModel::class.java]
+                vm.setVideo(gallery); vm.setAudio(Uri.fromFile(audio)); vm.start()
+            }
+            waitIdle(vm)
+            app.getSharedPreferences("avsync", android.content.Context.MODE_PRIVATE).edit()
+                .putInt("tip_days", 4).remove("tip_last_day").remove("tip_not_before").remove("tip_stop").commit()
+            scenario.onActivity { vm.title = "Tip test"; vm.save(SyncViewModel.Destination.PHOTOS, null, false) }
+            waitIdle(vm)
+            assertNull(vm.error)
+            val shown = onScreen("made by one guitar maker")
+            ui.takeScreenshot()?.let { b ->
+                File(app.cacheDir, "tip_card.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }
+            }
+            assertTrue("Tip card isn't on the screen", shown)
+            scenario.onActivity { vm.previewPlaying = true }
+            Thread.sleep(1500)
+            assertTrue("Tip card shows while the video plays",
+                !has(ui.rootInActiveWindow, "made by one guitar maker"))
+            scenario.onActivity { vm.previewPlaying = false; vm.tipStop() }
+        }
     }
 
     @Test fun wavAudio() = check("wav")
