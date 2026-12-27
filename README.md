@@ -1,15 +1,35 @@
 # AV Sync
 
-Estimates the offset between the audio in a phone video and a separately recorded audio file, then muxes the video with the external audio.
+Film with your phone, record the sound properly on something else, and AV Sync puts the good sound on the video, lined up automatically.
 
-There are two versions, and each works on its own:
+## Download
 
-- **Android app** (`app/`): does everything on the phone.
-- **Computer version** (`computer/`): does everything on the computer, with its screen in the web browser. An iPhone or Android phone on the same Wi-Fi can use that screen too, with the computer doing the work.
+| For | Download | How to start |
+|---|---|---|
+| **Android phone** (Android 7 or later) | [AVSync-2.3.apk](https://github.com/paulmcevoy75/AV-Sync/releases/download/v2.3/AVSync-2.3.apk) | Open the file on your phone and tap Install. Allow installing from your browser if asked. |
+| **Windows** | [AVSync-Windows-1.0.zip](https://github.com/paulmcevoy75/AV-Sync/releases/download/v2.3/AVSync-Windows-1.0.zip) | Right-click the zip and choose Extract All, then double-click `AVSync-Computer.exe`. If Windows warns you, choose More info, then Run anyway. |
+| **Mac** (macOS 13 or later) | [AVSync-Mac-1.0.zip](https://github.com/paulmcevoy75/AV-Sync/releases/download/v2.3/AVSync-Mac-1.0.zip) | Follow the READ ME inside. **Not tested on a Mac yet.** Needs FFmpeg installed separately. |
+| **iPhone** | Nothing to install | Run the Windows or Mac version, click **Switch on phone access**, and point the iPhone's camera at the code. Both must be on the same Wi-Fi. Not tested on a real iPhone yet. |
 
-## Computer version (1.0)
+## How to use it
 
-Build it with [Go](https://go.dev) 1.24 or later:
+1. Choose the phone video.
+2. Choose the separate sound recording.
+3. Tap **Sync & Mux** (Android) or **Sync** (computer), check the preview, then save.
+
+Your original files aren't changed, unless you choose "Replace original" in the Android app. Everything runs on your own phone or computer.
+
+## Licence
+
+[MIT](LICENSE). The libraries it uses keep their own licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+# For developers
+
+You only need this part to change or build AV Sync yourself. The Android app is in `app/` and the computer version is in `computer/`.
+
+## Build the computer version
+
+Use [Go](https://go.dev) 1.24 or later:
 
     cd computer
     go build -ldflags "-H windowsgui" -o AVSync-Computer.exe .    (Windows)
@@ -20,7 +40,7 @@ It needs [FFmpeg](https://ffmpeg.org), either in the same folder or installed on
 
 Only the computer itself can open the screen until you click **Switch on phone access**. Phones then need the code shown on the computer. The connection is ordinary HTTP, so use it only on a network you trust.
 
-## Android app: open in Android Studio
+## Build the Android app in Android Studio
 
 1. Open Android Studio and choose **File → Open**.
 2. Select this `AV-Sync` folder (the folder containing `settings.gradle.kts`).
@@ -29,17 +49,9 @@ Only the computer itself can open the screen until you click **Switch on phone a
 
 The first Gradle sync needs internet access to download Android Gradle Plugin, Kotlin, AndroidX, and FFmpegKit dependencies. This folder does not include a Gradle wrapper; Android Studio can open the project and select its Gradle distribution.
 
-## Android app: use
-
-Choose the phone video and the computer audio, then select **Sync & Mux**. The output MP4 is written under the app's external files directory in `synced/`. Use **Share / Save** to export it.
-
 ## Signing
 
 Builds are signed with your own Android debug key, so an APK you build can't install over one signed with a different key. Uninstall the other one first.
-
-## Licence
-
-[MIT](LICENSE). The libraries it uses keep their own licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Review notes
 
@@ -48,7 +60,13 @@ Builds are signed with your own Android debug key, so an APK you build can't ins
 - The app requires Android 7.0 (API 24) or newer. It does not request broad storage access; it uses Android's document picker.
 - End-to-end tests live in `app/src/androidTest`. Run them on a device or emulator with `gradle :app:connectedDebugAndroidTest`.
 
-## v2.3
+# Changes
+
+## Computer version 1.0
+
+- First version, for Windows and Mac, with access from a phone on the same Wi-Fi.
+
+## Android v2.3
 
 Bug fixes only; nothing new to learn.
 - Old synced previews are cleaned up. Each Sync & Mux left a full-size copy (often hundreds of MB) in the app's storage that was never deleted.
