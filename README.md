@@ -1,8 +1,25 @@
 # AV Sync
 
-An Android app that estimates the offset between the audio in a phone video and a separately recorded audio file, then muxes the video with the external audio.
+Estimates the offset between the audio in a phone video and a separately recorded audio file, then muxes the video with the external audio.
 
-## Open in Android Studio
+There are two versions, and each works on its own:
+
+- **Android app** (`app/`): does everything on the phone.
+- **Computer version** (`computer/`): does everything on the computer, with its screen in the web browser. An iPhone or Android phone on the same Wi-Fi can use that screen too, with the computer doing the work.
+
+## Computer version (1.0)
+
+Build it with [Go](https://go.dev) 1.24 or later:
+
+    cd computer
+    go build -ldflags "-H windowsgui" -o AVSync-Computer.exe .    (Windows)
+    go build -o avsync-computer .                                 (Mac or Linux, not tested yet)
+
+It needs [FFmpeg](https://ffmpeg.org), either in the same folder or installed on the computer. Run the tests with `go test ./...`.
+
+Only the computer itself can open the screen until you click **Switch on phone access**. Phones then need the code shown on the computer. The connection is ordinary HTTP, so use it only on a network you trust.
+
+## Android app: open in Android Studio
 
 1. Open Android Studio and choose **File → Open**.
 2. Select this `AV-Sync` folder (the folder containing `settings.gradle.kts`).
@@ -11,7 +28,7 @@ An Android app that estimates the offset between the audio in a phone video and 
 
 The first Gradle sync needs internet access to download Android Gradle Plugin, Kotlin, AndroidX, and FFmpegKit dependencies. This folder does not include a Gradle wrapper; Android Studio can open the project and select its Gradle distribution.
 
-## Use
+## Android app: use
 
 Choose the phone video and the computer audio, then select **Sync & Mux**. The output MP4 is written under the app's external files directory in `synced/`. Use **Share / Save** to export it.
 

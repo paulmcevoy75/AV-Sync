@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AV Sync</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f3f7;--card:#fff;--ink:#1c1b20;--soft:#605d66;--line:#d3d0da;--main:#5b4a9e;--on:#fff;--bad:#b3261e;--warn:#8a5300}
+@media(prefers-color-scheme:dark){:root{--bg:#141317;--card:#211f26;--ink:#e7e1ea;--soft:#aaa5b3;--line:#48454f;--main:#cbbdff;--on:#2f2060;--bad:#ffb4ab;--warn:#ffb95c}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:46rem;margin:auto;padding:1.25rem 1rem 3rem;display:grid;gap:1rem}
+header{display:flex;align-items:center;justify-content:space-between}
+h1{font-size:1.6rem;margin:0}h2{font-size:1.1rem;margin:0 0 .5rem}
+.out{display:grid;gap:1rem}
+section{background:var(--card);border-radius:14px;padding:1rem}
+.two{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr))}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:1.5rem 1rem;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+.drop.over,.drop:focus-within{border-color:var(--main)}.drop input{position:absolute;opacity:0;width:1px;height:1px}
+small,.soft{color:var(--soft);font-size:.9rem}
+button,.btn{font:inherit;border:1px solid var(--line);background:none;color:var(--ink);border-radius:99px;padding:.55rem 1.1rem;cursor:pointer;text-decoration:none;display:inline-block}
+.big{background:var(--main);color:var(--on);border-color:var(--main);width:100%;text-align:center;font-weight:600;padding:.8rem}
+button:disabled{opacity:.45;cursor:default}
+progress{width:100%;accent-color:var(--main)}
+video{width:100%;max-height:60vh;background:#000;border-radius:10px}
+fieldset{border:0;padding:0;margin:.75rem 0;display:flex;flex-wrap:wrap;gap:.4rem 1.2rem}legend{font-weight:600;margin-bottom:.25rem}
+input[type=text]{font:inherit;width:100%;padding:.5rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--main)}
+.bad{color:var(--bad);white-space:pre-wrap;overflow-wrap:anywhere}.warn{color:var(--warn)}p{margin:.4rem 0}
+#qr{width:200px;height:200px;image-rendering:pixelated;background:#fff;border-radius:8px}code{font-size:1.15rem;user-select:all}
+</style></head><body><main>
+<header><h1 id="h">AV Sync</h1><button id="quit" hidden>Close AV Sync</button></header>
+<div class="two">
+ <section><h2>1. Video</h2><label class="drop" id="dvideo"><input type="file" id="fvideo" accept="video/*"><span id="nvideo"></span></label><progress id="pvideo" max="100" hidden></progress></section>
+ <section><h2>2. Computer audio</h2><label class="drop" id="daudio"><input type="file" id="faudio"><span id="naudio"></span></label><progress id="paudio" max="100" hidden></progress></section>
+</div>
+<button class="big" id="sync">3. Sync</button>
+<section id="work" hidden><p id="status" role="status"></p><progress id="prog" max="100"></progress><p><button id="cancel">Cancel</button></p></section>
+<section id="err" hidden role="alert"><h2 class="bad">Error</h2><p class="bad" id="errt"></p></section>
+<div id="out" hidden class="out">
+<section><h2>Result</h2><p id="offset"></p><p class="warn" id="weak" hidden>The match is weak, so this may be out of sync. Check the preview, and make sure both files are of the same performance.</p>
+ <video id="player" controls playsinline preload="metadata"></video>
+ <p class="warn" id="noplay" hidden>This browser can't show this kind of video (iPhones often record in a newer format called HEVC). The sound and the saved file aren't affected. Saving as 1080p makes a version that plays everywhere.</p>
+ <label><input type="checkbox" id="orig"> Original audio (to compare)</label></section>
+<section><h2>Volume</h2><fieldset id="modes">
+ <label><input type="radio" name="m" value="pristine"> Pristine</label><label id="lmatch"><input type="radio" name="m" value="match"> Match video</label><label><input type="radio" name="m" value="as"> As recorded</label></fieldset>
+ <input type="range" id="gain" min="-10" max="30" step="0.1" aria-label="Volume change in dB"><p><b id="gdb"></b> <span id="lim"></span></p></section>
+<section><h2>Save</h2><fieldset id="sizes"><legend>Video file size</legend></fieldset>
+ <div class="two"><label>Video title<input type="text" id="title"></label><label>Artist<input type="text" id="artist"></label><label>Date<input type="text" id="date"></label><label>Tags (comma separated)<input type="text" id="tags"></label></div>
+ <p style="margin-top:1rem"><button class="big" id="save">Save video</button></p>
+ <p id="ready" hidden>Ready: <a class="btn" id="dl" download></a></p></section>
+</div>
+<section id="phone" hidden><h2>Use from a phone</h2>
+ <p class="soft">Open this same screen on an iPhone or Android phone on the same Wi-Fi. The phone sends the video and this computer does the work. Nothing needs installing on the phone.</p>
+ <div id="pon" hidden><p>Point the phone's camera at this:</p><img id="qr" alt="QR code for the address below"><p>or open <code id="addr"></code> and type the code <code id="code"></code></p>
+ <p class="soft">If the phone can't connect, allow AV Sync through Windows Firewall for private networks.</p></div>
+ <button id="ptoggle"></button></section>
+</main><script>
+const $=id=>document.getElementById(id),post=(u,b)=>fetch(u,{method:'POST',headers:{'X-AVSync':'1'},body:b===undefined?undefined:JSON.stringify(b)});
+let S={},sending={},msg='',gainTimer=0,shown='',saving=null,lastVideo=0,phoneCode='',gone=false;
+const mb=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.max(1,Math.round(n/1e6))+' MB';
+const db=g=>(g>0?'+':'')+g.toFixed(1)+' dB';
+async function act(u,b){msg='';try{const r=await post(u,b);if(!r.ok)msg=await r.text()}catch(e){msg="Can't reach AV Sync. Is it still running on the computer?"}await polling;await poll();return !msg}
+for(const k of ['video','audio']){
+ const d=$('d'+k),f=$('f'+k);
+ f.onchange=()=>{if(f.files[0])send(k,f.files[0]);f.value=''};
+ d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
+ d.ondrop=e=>{e.preventDefault();d.classList.remove('over');if(e.dataTransfer.files[0])send(k,e.dataTransfer.files[0])};
+}
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
+function send(k,file){
+ if(sending[k]||S.kind)return;sending[k]=file.name;msg='';
+ const x=new XMLHttpRequest(),p=$('p'+k);x.open('POST','/api/upload/'+k);x.setRequestHeader('X-AVSync','1');x.setRequestHeader('X-Name',encodeURIComponent(file.name));
+ p.hidden=false;p.value=0;x.upload.onprogress=e=>{if(e.lengthComputable)p.value=e.loaded/e.total*100};
+ x.onloadend=()=>{delete sending[k];p.hidden=true;if(x.status!==204)msg=x.responseText||'Sending the file was interrupted. Please try again.';poll()};
+ x.send(file);draw();
+}
+$('sync').onclick=()=>act('/api/sync');$('cancel').onclick=()=>act('/api/cancel');
+$('ptoggle').onclick=()=>act('/api/phone',{On:!S.phone});
+$('quit').onclick=async()=>{if(S.preview&&!confirm('Close AV Sync? Anything you haven\'t saved will be lost.'))return;gone=true;await post('/api/quit').catch(()=>{});document.querySelector('main').innerHTML='<h1>AV Sync is closed</h1><p>You can close this tab.</p>'};
+const limiter=g=>g>0&&(S.result.truePeak===null||S.result.truePeak+g+1>0.001);
+function modeGain(m){return m==='pristine'?S.result.pristine:m==='match'?S.result.match:0}
+function drawGain(g){
+ $('gdb').textContent=db(g);const r=S.result,cut=r.truePeak===null?0:r.truePeak+g+1;
+ $('lim').textContent=limiter(g)?`Limiter on: the loudest peaks are held back${cut>0?' by up to '+cut.toFixed(1)+' dB':''}.`:'Limiter off: the recording is unchanged apart from volume.';
+ $('lim').className=limiter(g)?'warn':'soft';
+ let found=false;for(const i of document.getElementsByName('m')){const v=modeGain(i.value);i.checked=!found&&v!==null&&Math.abs(v-g)<0.06;found=found||i.checked}
+}
+function setGain(g,wait){$('gain').value=g;drawGain(g);clearTimeout(gainTimer);gainTimer=setTimeout(()=>{gainTimer=0;act('/api/volume',{Gain:g})},wait)}
+$('gain').oninput=e=>setGain(+e.target.value,500);
+$('modes').onchange=e=>setGain(modeGain(e.target.value),0);
+const P=$('player');
+function load(src){const t=P.currentTime||0,playing=!P.paused&&!P.ended;$('noplay').hidden=true;P.src=src;P.onloadedmetadata=()=>{P.currentTime=Math.min(t,P.duration||t);if(playing)P.play().catch(()=>{});$('noplay').hidden=P.videoWidth>0};P.onerror=()=>{if(P.getAttribute('src'))$('noplay').hidden=false}}
+$('orig').onchange=draw;
+const sizes={original:0,'1080p':8e6,'720p':4e6,'540p':2e6};
+for(const s in sizes){const l=document.createElement('label'),i=document.createElement('input');i.type='radio';i.name='s';i.value=s;i.checked=s==='1080p';const t=document.createElement('span');t.id='s'+s;l.append(i,' ',t);$('sizes').append(l)}
+try{$('artist').value=localStorage.artist||''}catch(e){}
+$('save').onclick=async()=>{try{localStorage.artist=$('artist').value}catch(e){}
+ saving={old:S.export?S.export.id:0,sent:false};const ok=await act('/api/export',{size:document.querySelector('[name=s]:checked').value,title:$('title').value,artist:$('artist').value,date:$('date').value,tags:$('tags').value});if(saving){if(ok)saving.sent=true;else saving=null}draw()};
+function draw(){
+ const busy=!!S.kind,up=Object.keys(sending).length>0,r=S.result;
+ document.title='AV Sync v'+S.version;$('h').textContent=document.title;$('quit').hidden=$('phone').hidden=!S.local;
+ for(const k of ['video','audio']){const m=S[k];$('n'+k).textContent=sending[k]?'Loading '+sending[k]+'…':m?`${m.name} (${mb(m.size)})`:k==='video'?'Choose the phone video, or drop it here':'Choose the recording, or drop it here';$('f'+k).disabled=busy||!!sending[k]}
+ $('sync').disabled=busy||up||!S.video||!S.audio;
+ $('work').hidden=!busy;$('status').textContent=S.status||'';if(S.kind==='export'&&S.progress)$('prog').value=S.progress;else $('prog').removeAttribute('value');
+ const e=msg||S.error;$('err').hidden=!e;$('errt').textContent=e||'';
+ $('out').hidden=!r;
+ if(r){
+  $('offset').textContent=`Offset: ${r.offsetMs} ms. Match strength: ${r.confidence.toFixed(2)}`;$('weak').hidden=r.confidence>=0.5;
+  const src=$('orig').checked?'/media/video?v='+S.video.id:'/media/preview?v='+S.preview.id;if(src!==shown){shown=src;load(src)}
+  $('lmatch').hidden=r.match===null;if(!gainTimer&&S.kind!=='preview'&&document.activeElement!==$('gain')||$('gdb').textContent===''){$('gain').value=S.gain;drawGain(S.gain)}
+  for(const s in sizes){const n=sizes[s]&&S.durationMs?Math.min(S.preview.size,(sizes[s]+256e3)*S.durationMs/8000):S.preview.size;$('s'+s).textContent=`${s==='original'?'Original':s} (about ${mb(n)})`}
+  if(S.video.id!==lastVideo){lastVideo=S.video.id;$('title').value='';$('tags').value='';$('date').value=S.date||''}
+  $('save').disabled=busy||!!gainTimer;
+ }else if(shown){shown='';P.removeAttribute('src');P.load()}
+ $('gain').disabled=busy&&S.kind!=='preview';for(const i of document.getElementsByName('m'))i.disabled=$('gain').disabled;
+ $('ready').hidden=!S.export;
+ if(S.export){$('dl').textContent='Download '+S.export.name;$('dl').href='/media/export?v='+S.export.id;if(saving&&S.export.id!==saving.old){saving=null;$('dl').click()}}
+ if(saving&&saving.sent&&!busy)saving=null;
+ $('pon').hidden=!S.phone;$('ptoggle').textContent=S.phone?'Switch off phone access':'Switch on phone access';
+ if(S.phone&&S.phone.code!==phoneCode){phoneCode=S.phone.code;$('qr').src='/api/qr?v='+phoneCode;$('addr').textContent=S.phone.address;$('code').textContent=phoneCode}
+}
+let polling=null,lost=0;
+function poll(){return polling||(polling=(async()=>{try{const r=await fetch('/api/state');if(!r.ok)throw 0;S=await r.json();if(lost){lost=0;msg=''}}catch(e){if(++lost>2)msg="Can't reach AV Sync. Is it still running on the computer?"}polling=null;if(!gone)draw()})())}
+(async function loop(){while(!gone){await poll();await new Promise(r=>setTimeout(r,S.kind?500:1500))}})();
+</script></body></html>

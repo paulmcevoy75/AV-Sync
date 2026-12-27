@@ -10,3 +10,8 @@ captures/
 # Signing keys stay private
 *.keystore
 *.jks
+
+# Computer version
+*.exe
+computer/avsync-computer
+computer/ffmpeg
