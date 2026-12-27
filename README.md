@@ -1,0 +1,113 @@
+# AV Sync
+
+An Android app that estimates the offset between the audio in a phone video and a separately recorded audio file, then muxes the video with the external audio.
+
+## Open in Android Studio
+
+1. Open Android Studio and choose **File → Open**.
+2. Select this `AV-Sync` folder (the folder containing `settings.gradle.kts`).
+3. Allow Gradle sync to complete. Use JDK 17 when prompted. This project uses Android Gradle Plugin 9.3.0 with built-in Kotlin support and supports Gradle 9.5 and later. Install Android SDK Platform 35 when prompted.
+4. Run the `app` configuration on an Android device or emulator.
+
+The first Gradle sync needs internet access to download Android Gradle Plugin, Kotlin, AndroidX, and FFmpegKit dependencies. This folder does not include a Gradle wrapper; Android Studio can open the project and select its Gradle distribution.
+
+## Use
+
+Choose the phone video and the computer audio, then select **Sync & Mux**. The output MP4 is written under the app's external files directory in `synced/`. Use **Share / Save** to export it.
+
+## Signing
+
+Builds are signed with your own Android debug key, so an APK you build can't install over one signed with a different key. Uninstall the other one first.
+
+## Licence
+
+[MIT](LICENSE). The libraries it uses keep their own licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Review notes
+
+- The project uses FFmpegKit Maintained 8.1.7, whose Android native libraries are built with 16 KB ELF alignment. Its Java package and API remain compatible with the app code.
+- Any offset is found, as long as the recordings overlap by at least a quarter of the shorter one, so a short clip inside a long computer recording is handled. Silent tracks are rejected.
+- The app requires Android 7.0 (API 24) or newer. It does not request broad storage access; it uses Android's document picker.
+- End-to-end tests live in `app/src/androidTest`. Run them on a device or emulator with `gradle :app:connectedDebugAndroidTest`.
+
+## v2.3
+
+Bug fixes only; nothing new to learn.
+- Old synced previews are cleaned up. Each Sync & Mux left a full-size copy (often hundreds of MB) in the app's storage that was never deleted.
+- The cached copy made while saving is deleted once the save finishes.
+- Picking a new video or audio while the preview was updating to a new volume could bring the old video back as the output. Fixed.
+- A file received from the computer during a sync or save no longer swaps the audio mid-job; it waits in the Received list.
+- The player pauses when you leave the app instead of playing on in the background.
+- Turning the phone while recording no longer stops the recording, and turning it while watching no longer sends the player back to the start.
+
+## v2.2
+
+- Player controls stay inside the video when scrolling (TextureView).
+- "Original audio" checkbox next to Output for comparing.
+- Volume and limiter changes update the preview automatically; no Apply button.
+- Video file size choices show the size of each option; 540p added; 1080p is the default.
+
+## v2.1
+
+- New player (Media3) with a Synced audio / Phone audio switch that keeps your place, for comparing.
+- File size when saving or sharing: Original, 1080p or 720p, made with the phone's own video encoder; audio unchanged.
+
+## v2.0
+
+- Record video in the app (front/back camera, zoom); saved to DCIM/Camera so it shows in Google Photos.
+- Volume modes: Pristine (default, loudest with no limiter), Match video, As recorded; the screen says when the limiter would act.
+- Save to Photos, Save to Drive or folder, or both. A details dialog fills in artist (remembered), date (recording date), title and tags.
+- Photos copies are saved in the original video's folder; optional "Replace original" moves the original to the trash (with confirmation).
+- The Drive/folder save screen opens in the last folder used.
+- Receive from computer: a web page on the phone for sending audio over Wi-Fi from any browser.
+- "Newest recording … Yes, use it" suggestion for the audio folder and received files.
+
+## v1.9
+
+- Default audio folder: chosen once, remembered, and its audio files are listed newest first.
+- Pick from Google Drive opens the Drive app picker; Other location opens the file browser.
+
+## v1.8
+
+- Pick video opens Google Photos (falls back to the Android photo picker); "Browse files instead" keeps the file browser.
+
+## v1.7
+
+- Title and tags fields, written into the saved video; the title is also the file name.
+- Save to Photos: saves to Movies/AV Sync in the gallery with the original recording date.
+- Save to Drive or folder: system save screen, so any Drive folder can be chosen.
+
+## v1.6
+
+- Built-in player for the synced video.
+- Auto volume: the computer audio is brought to -14 LUFS (normal video loudness) with a limiter so peaks do not clip.
+- Volume slider (−10 to +30 dB) with Apply, which re-saves the video without re-syncing.
+
+## v1.5
+
+- Every build is signed with the same key, so updates install over the previous version.
+
+## v1.4
+
+- Fixed the crash on Sync & Mux: added the missing smart-exception-java library that FFmpegKit needs.
+
+## v1.3
+
+- Errors are shown on screen instead of closing the app; a problem report is kept for the next launch.
+- Automated emulator test of the full Sync & Mux flow on every push.
+
+## v1.2
+
+- Version number shown in the app title.
+
+## Fixes (v1.1)
+
+- Screen state and the running job now live in a ViewModel, so rotating the phone, switching dark mode or briefly leaving the app no longer kills the job or wipes the result.
+- Offset search is no longer capped at ±2 minutes; "Match strength" is now a real 0–1 correlation score, with a warning when it is weak.
+- FFmpeg is called with an argument list instead of a quoted string, and the output is capped to the video's length instead of relying on `apad` + `-shortest`.
+- Output audio is resampled to 48 kHz, so 88.2/96/192 kHz computer recordings no longer make the AAC encoder fail.
+- Only the first video stream is copied, and output uses `+faststart`.
+- Clear messages for: video with no audio track, silent file, too-short files, out of storage, out of memory, lost file permission.
+- Temporary copies of the inputs (which can be gigabytes) are deleted after every run.
+- FFT twiddle factors are computed in double precision; the old float recurrence drifted on long recordings.
+- Added a Cancel button; file pickers are filtered to video/audio files; Share no longer crashes if no app can handle it.
