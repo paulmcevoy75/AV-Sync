@@ -6,9 +6,9 @@ Film with your phone, record the sound properly on something else, and AV Sync p
 
 | For | Download | How to start |
 |---|---|---|
-| **Android phone** (Android 7 or later) | [AVSync-2.3.apk](https://github.com/paulmcevoy75/AV-Sync/releases/download/v2.3/AVSync-2.3.apk) | Open the file on your phone and tap Install. Allow installing from your browser if asked. |
-| **Windows** | [AVSync-Windows-1.0.zip](https://github.com/paulmcevoy75/AV-Sync/releases/download/v2.3/AVSync-Windows-1.0.zip) | Right-click the zip and choose Extract All, then double-click `AVSync-Computer.exe`. If Windows warns you, choose More info, then Run anyway. |
-| **Mac** (macOS 13 or later) | [AVSync-Mac-1.0.zip](https://github.com/paulmcevoy75/AV-Sync/releases/download/v2.3/AVSync-Mac-1.0.zip) | Follow the READ ME inside. **Not tested on a Mac yet.** Needs FFmpeg installed separately. |
+| **Android phone** (Android 7 or later) | [AVSync-2.4.apk](https://github.com/paulmcevoy75/AV-Sync/releases/download/v2.4/AVSync-2.4.apk) | Open the file on your phone and tap Install. Allow installing from your browser if asked. |
+| **Windows** | [AVSync-Windows-1.1.zip](https://github.com/paulmcevoy75/AV-Sync/releases/download/v2.4/AVSync-Windows-1.1.zip) | Right-click the zip and choose Extract All, then double-click `AVSync-Computer.exe`. If Windows warns you, choose More info, then Run anyway. |
+| **Mac** (macOS 13 or later) | [AVSync-Mac-1.1.zip](https://github.com/paulmcevoy75/AV-Sync/releases/download/v2.4/AVSync-Mac-1.1.zip) | Follow the READ ME inside. **Not tested on a Mac yet.** Needs FFmpeg installed separately. |
 | **iPhone** | Nothing to install | Run the Windows or Mac version, click **Switch on phone access**, and point the iPhone's camera at the code. Both must be on the same Wi-Fi. Not tested on a real iPhone yet. |
 
 ## How to use it
