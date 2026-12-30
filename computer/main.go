@@ -29,7 +29,7 @@ import (
 	"rsc.io/qr"
 )
 
-const version = "1.1"
+const version = "1.2"
 const firstPort = 8766
 
 //go:embed index.html
@@ -67,6 +67,8 @@ type app struct {
 	phoneIP  string
 	phoneKey string
 	badKeys  int
+
+	updates *updates
 }
 
 func main() {
@@ -108,6 +110,8 @@ func main() {
 		a.err = err.Error()
 	}
 	go a.quitWhenIdle()
+	a.updates = loadUpdates()
+	go a.updates.check(time.Now())
 	if !*noBrowser {
 		openBrowser(fmt.Sprintf("http://127.0.0.1:%d/", port))
 	}
@@ -193,6 +197,12 @@ func (a *app) handler(local bool) http.Handler {
 			var v struct{ On bool }
 			if readJSON(w, r, &v) {
 				answer(w, a.setPhone(v.On))
+			}
+		})
+		mux.HandleFunc("POST /api/updates", func(w http.ResponseWriter, r *http.Request) {
+			var v struct{ On, Dismiss bool }
+			if readJSON(w, r, &v) {
+				answer(w, a.updates.change(v.On, v.Dismiss))
 			}
 		})
 		mux.HandleFunc("POST /api/quit", func(w http.ResponseWriter, r *http.Request) {
@@ -306,6 +316,9 @@ func (a *app) writeState(w http.ResponseWriter, local bool) {
 	}
 	if local && a.phoneIP != "" {
 		s["phone"] = map[string]string{"address": fmt.Sprintf("http://%s:%d", a.phoneIP, a.port), "code": a.phoneKey}
+	}
+	if local && a.updates != nil {
+		s["newVersion"], s["checkUpdates"] = a.updates.state()
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(s)

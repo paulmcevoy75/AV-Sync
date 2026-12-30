@@ -188,6 +188,8 @@ fun SyncScreen(vm: SyncViewModel, openCamera: () -> Unit) {
     ) {
         Text("AV Sync v${appVersion(context)}", style = MaterialTheme.typography.headlineMedium)
         CrashReportCard()
+        // Only before the work starts, so it never moves the screen under a preview, and never with the tip card.
+        vm.newVersion?.let { if (vm.outputFile == null && !vm.busy && !vm.tipDue) UpdateNote(it, onDismiss = { vm.dismissUpdate() }) }
 
         // ---------- 1. Video ----------
         Card(Modifier.fillMaxWidth()) {
@@ -319,6 +321,10 @@ fun SyncScreen(vm: SyncViewModel, openCamera: () -> Unit) {
         vm.result?.let { r -> if (vm.outputFile != null) VolumeCard(vm, r) }
 
         TextButton(onClick = { openTipPage(context) }) { Text("Support AV Sync", style = MaterialTheme.typography.bodySmall) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = vm.checkForUpdates, onCheckedChange = { vm.switchUpdateCheck(it) })
+            Text("Check for new versions (asks GitHub once a day)", style = MaterialTheme.typography.bodySmall)
+        }
         // Room to scroll everything clear of the tip card.
         if (showTip) Spacer(Modifier.height(220.dp))
     }
@@ -623,7 +629,7 @@ private fun CrashReportCard() {
 }
 
 /** Reads versionName from the build file, so the title always matches the installed build. */
-private fun appVersion(context: Context): String = try {
+internal fun appVersion(context: Context): String = try {
     @Suppress("DEPRECATION")
     context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
 } catch (_: Exception) {

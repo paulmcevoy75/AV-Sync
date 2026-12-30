@@ -19,6 +19,8 @@ Film with your phone, record the sound properly on something else, and AV Sync p
 
 Your original files aren't changed, unless you choose "Replace original" in the Android app. Everything runs on your own phone or computer.
 
+Once a day the app asks GitHub for the newest version number, and shows a small note if there's a newer one. It sends nothing about you or your files, and never downloads or installs anything itself. Untick **Check for new versions** at the bottom of the screen to switch it off.
+
 ## Licence
 
 [MIT](LICENSE). The libraries it uses keep their own licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
@@ -46,6 +48,10 @@ With JDK 17, the Android SDK (platform 35) and Gradle 9.5 or later installed:
 
     gradle :app:assembleDebug
 
+## Releases and the update check
+
+Each app reads its newest version from the file names in the latest release, so every release must hold all three files, named `AVSync-<version>.apk`, `AVSync-Windows-<version>.zip` and `AVSync-Mac-<version>.zip`. Leave the update check out of any app store version.
+
 ## Signing
 
 Builds are signed with your own Android debug key, so an APK you build can't install over one signed with a different key. Uninstall the other one first.
@@ -58,6 +64,14 @@ Builds are signed with your own Android debug key, so an APK you build can't ins
 - End-to-end tests live in `app/src/androidTest`. Run them on a device or emulator with `gradle :app:connectedDebugAndroidTest`.
 
 # Changes
+
+## Computer version 1.2
+
+- A small "Version X is available" note when there's a newer version, checked at most once a day, with a switch to turn it off. It only links to the download page.
+
+## Android v2.5
+
+- The same new-version note and switch.
 
 ## Computer version 1.1
 

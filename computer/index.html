@@ -28,6 +28,7 @@ input[type=range]{width:100%;accent-color:var(--main)}
 #qr{width:200px;height:200px;image-rendering:pixelated;background:#fff;border-radius:8px}code{font-size:1.15rem;user-select:all}
 </style></head><body><main>
 <header><h1 id="h">AV Sync</h1><button id="quit" hidden>Close AV Sync</button></header>
+<section id="update" hidden><p>Version <span id="newver"></span> is available</p><a class="btn" href="https://github.com/paulmcevoy75/AV-Sync/releases/latest" target="_blank" rel="noopener noreferrer">Open download page</a> <button id="updno">Not now</button></section>
 <div class="two">
  <section><h2>1. Video</h2><label class="drop" id="dvideo"><input type="file" id="fvideo" accept="video/*"><span id="nvideo"></span></label><progress id="pvideo" max="100" hidden></progress></section>
  <section><h2>2. Computer audio</h2><label class="drop" id="daudio"><input type="file" id="faudio"><span id="naudio"></span></label><progress id="paudio" max="100" hidden></progress></section>
@@ -53,7 +54,7 @@ input[type=range]{width:100%;accent-color:var(--main)}
  <div id="pon" hidden><p>Point the phone's camera at this:</p><img id="qr" alt="QR code for the address below"><p>or open <code id="addr"></code> and type the code <code id="code"></code></p>
  <p class="soft">If the phone can't connect, allow AV Sync through Windows Firewall for private networks.</p></div>
  <button id="ptoggle"></button></section>
-<footer><a class="soft" href="https://paypal.me/paulmcevoyguitars" target="_blank" rel="noopener noreferrer">Support AV Sync</a></footer>
+<footer><a class="soft" href="https://paypal.me/paulmcevoyguitars" target="_blank" rel="noopener noreferrer">Support AV Sync</a><p id="updset" hidden><label class="soft"><input type="checkbox" id="updon"> Check for new versions (asks GitHub once a day)</label></p></footer>
 </main>
 <section id="tip" hidden aria-label="Leave a tip"><p>AV Sync is free, and made by one guitar maker. If it's helping your videos, you can leave a tip.</p>
 <fieldset id="amounts"><label><input type="radio" name="t" value="5"> $5</label><label><input type="radio" name="t" value="10"> $10</label><label><input type="radio" name="t" value="20"> $20</label></fieldset>
@@ -79,6 +80,7 @@ function send(k,file){
  x.send(file);draw();
 }
 $('sync').onclick=()=>act('/api/sync');$('cancel').onclick=()=>act('/api/cancel');
+$('updno').onclick=()=>act('/api/updates',{On:true,Dismiss:true});$('updon').onchange=e=>act('/api/updates',{On:e.target.checked});
 $('ptoggle').onclick=()=>act('/api/phone',{On:!S.phone});
 $('quit').onclick=async()=>{if(S.preview&&!confirm('Close AV Sync? Anything you haven\'t saved will be lost.'))return;gone=true;await post('/api/quit').catch(()=>{});$('tip').hidden=true;document.querySelector('main').innerHTML='<h1>AV Sync is closed</h1><p>You can close this tab.</p>'};
 const limiter=g=>g>0&&(S.result.truePeak===null||S.result.truePeak+g+1>0.001);
@@ -118,6 +120,9 @@ function draw(){
  $('work').hidden=!busy;$('status').textContent=S.status||'';if(S.kind==='export'&&S.progress)$('prog').value=S.progress;else $('prog').removeAttribute('value');
  const e=msg||S.error;$('err').hidden=!e;$('errt').textContent=e||'';
  $('out').hidden=!r;
+ // Only before the work starts, and never together with the tip card.
+ $('update').hidden=!S.newVersion||busy||!!r||wantTip;$('newver').textContent=S.newVersion||'';
+ $('updset').hidden=S.checkUpdates===undefined;$('updon').checked=!!S.checkUpdates;
  if(r){
   if(!hadResult)used();$('offset').textContent=`Offset: ${r.offsetMs} ms. Match strength: ${r.confidence.toFixed(2)}`;$('weak').hidden=r.confidence>=0.5;
   const src=$('orig').checked?'/media/video?v='+S.video.id:'/media/preview?v='+S.preview.id;if(src!==shown){shown=src;load(src)}

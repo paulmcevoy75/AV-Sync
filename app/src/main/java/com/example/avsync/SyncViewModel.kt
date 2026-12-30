@@ -56,6 +56,19 @@ class SyncViewModel(app: Application) : AndroidViewModel(app) {
     var previewPlaying by mutableStateOf(false)
     fun tipLater() { tipDue = false; tip.later(System.currentTimeMillis()) }
     fun tipStop() { tipDue = false; tip.stop() }
+    // ---- "A new version is available" note ----
+    private val updates = UpdateCheck(prefs, appVersion(context))
+    var newVersion by mutableStateOf(updates.available); private set
+    var checkForUpdates by mutableStateOf(updates.enabled); private set
+    fun dismissUpdate() { updates.dismiss(); newVersion = null }
+    fun switchUpdateCheck(on: Boolean) { updates.enabled = on; checkForUpdates = on; newVersion = updates.available; if (on) lookForUpdate() }
+    private fun lookForUpdate() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { updates.check(System.currentTimeMillis()) }
+            newVersion = updates.available
+        }
+    }
+
     private fun countUse() = tip.countUse(TipPrompt.today(System.currentTimeMillis()))
 
     // ---- Volume ----
@@ -140,6 +153,7 @@ class SyncViewModel(app: Application) : AndroidViewModel(app) {
     private var job: Job? = null
 
     init {
+        lookForUpdate()
         // A new screen state means no preview is referenced any more: remove leftover previews
         // and export copies from earlier runs. Each can be hundreds of MB, and nothing else
         // ever deleted them, so they piled up in the app's storage.
